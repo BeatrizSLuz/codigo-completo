@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+    <title>BMS Veículos - Sistema Completo com Firebase</title>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage-compat.js"></script>
+    
+    <style>
+        /* ==================== RESET & GLOBAL STYLES ==================== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Poppins", sans-serif;
+        }
+
+        body {
+            background-color: rgb(177, 25, 25);
+            color: aliceblue;
+            min-height: 100vh;
+        }
+
+        /* ==================== UTILITY CLASSES ==================== */
+        .hidden {
+            display: none !important;
+        }
+
+        .loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+
+        .loading-spinner {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #b11919;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            background: #ff4444;
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            text-align: center;
+        }
+
+        .success-message {
+            background: #00c851;
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            text-align: center;
+        }
+
+        /* ==================== SIDEBAR/MENU STYLES ==================== */
+        .menu-btn {
+            position: absolute;
+            top: 15px;
+            left: 20px;
+            font-size: 28px;
+            cursor: pointer;
+            color: aliceblue;
+            background: rgb(177, 25, 25);
+            padding: 5px 10px;
+            border-radius: 4px;
+            z-index: 1001;
+        }
+
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: -250px;
+            width: 250px;
+            height: 100%;
+            background: #111;
+            padding-top: 60px;
+            transition: left 0.3s ease;
+            z-index: 1002;
+        }
+
+        .sidebar.active {
+            left: 0;
+        }
+
+        .sidebar ul {
+            list-style: none;
+        }
+
+        .sidebar ul li {
+            padding: 15px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .sidebar ul li a {
+            text-decoration: none;
+            color: white;
+            display: block;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .sidebar ul li a:hover {
+            color: #ff4444;
+        }
+
+        .sidebar ul li.logout {
+            margin-top: 40px;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            z-index: 1000;
+        }
+
+        .overlay.active {
+            display: block;
+        }
+
+        /* ==================== LOGIN PAGE STYLES ==================== */
+        .login-container, .cadastro-container {
+            width: 420px;
+            background-color: rgb(0, 0, 0);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            color: aliceblue;
+            padding: 30px 40px;
+            box-shadow: rgba(0, 0, 0, 0.25) 0px 54px 55px, rgba(0, 0, 0, 0.12) 0px -12px 30px, rgba(0, 0, 0, 0.12) 0px 4px 6px, rgba(0, 0, 0, 0.17) 0px 12px 13px, rgba(0, 0, 0, 0.09) 0px -3px 5px;
+            backdrop-filter: blur(60px);
+            margin: 50px auto;
+        }
+
+        .logotipo {
+            text-align: center;
+            display: flex;
+            justify-content: center;
+        }
+
+        .logotipo img {
+            height: 190px;
+        }
+
+        .container h1 {
+            font-size: 36px;
+            text-align: center;
+        }
+
+        .input-box {
+            position: relative;
+            width: 100%;
+            height: 50px;
+            margin: 30px 0;
+        }
+
+        .input-box input {
+            width: 100%;
+            height: 100%;
+            background-color: transparent;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 40px;
+            outline: none;
+            font-size: 16px;
+            color: aliceblue;
+            padding: 20px 45px 20px 20px;
+        }
+
+        .input-box input::placeholder {
+            color: aliceblue;
+        }
+
+        .input-box i {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(60%);
+            font-size: 20px;
+        }
+
+        .input-box h6 {
+            font-size: 12px;
+            margin-top: 5px;
+            color: #ccc;
+        }
+
+        .remember-forgot a {
+            text-decoration: none;
+            color: aliceblue;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .remember-forgot a:hover {
+            text-decoration: underline;
+        }
+
+        .login-btn, .cadastro-btn, .btn-salvar {
+            width: 100%;
+            height: 50px;
+            background-color: aliceblue;
+            border: none;
+            border-radius: 40px;
+            cursor: pointer;
+            font-size: 16px;
+            color: black;
+            font-weight: 600;
+            box-shadow: rgba(0, 0, 0, 0.25) 0px 54px 55px, rgba(0, 0, 0, 0.12) 0px -12px 30px, rgba(0, 0, 0, 0.12) 0px 4px 6px, rgba(0, 0, 0, 0.17) 0px 12px 13px, rgba(0, 0, 0, 0.09) 0px -3px 5px;
+            margin-top: 20px;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .login-btn:hover, .cadastro-btn:hover, .btn-salvar:hover {
+            background-color: transparent;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            color: aliceblue;
+            transition: 0.5s;
+        }
+
+        .register-link {
+            font-size: 14px;
+            text-align: center;
+            margin: 20px 0 15px;
+        }
+
+        .register-link a {
+            text-decoration: none;
+            color: aliceblue;
+            font-weight: 600;
+            font-size: 18px;
+            cursor: pointer;
+        }
+
+        .register-link a:hover {
+            text-decoration: underline;
+        }
+
+        /* ==================== TELA INICIAL STYLES ==================== */
+        .screen {
+            min-height: 100svh;
+            display: grid;
+            place-items: center;
+        }
+
+        .screen .logo {
+            display: block;
+            width: min(70vw, 360px);
+            height: auto;
+        }
+
+        .user-info {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            background: rgba(0,0,0,0.7);
+            padding: 10px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+
+        /* ==================== CADASTRO VEÍCULO STYLES ==================== */
+        .form-container {
+            max-width: 400px;
+            margin: 80px auto 40px;
+            background: #000;
+            padding: 20px;
+            border-radius: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            box-shadow: rgba(0, 0, 0, 0.25) 0px 54px 55px, rgba(0, 0, 0, 0.12) 0px -12px 30px, rgba(0, 0, 0, 0.12) 0px 4px 6px, rgba(0, 0, 0, 0.17) 0px 12px 13px, rgba(0, 0, 0, 0.09) 0px -3px 5px;
+        }
+
+        .form-container h1 {
+            background: rgb(177, 25, 25);
+            color: #fff;
+            font-size: 18px;
+            padding: 10px;
+            text-align: center;
+            border-radius: 20px;
+            margin-bottom: 20px;
+        }
+
+        form label {
+            font-size: 13px;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        form input, form textarea, form select {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 15px;
+            border-radius: 40px;
+            border: solid rgba(255, 255, 255, 0.2);
+            background: transparent;
+            color: white;
+        }
+
+        form textarea {
+            height: 80px;
+            resize: vertical;
+        }
+
+        form input[type="file"] {
+            background: #222;
+            padding: 6px;
+            cursor: pointer;
+        }
+
+        form .inline {
+            display: flex;
+            gap: 8px;
+        }
+
+        .image-preview {
+            display: flex;
+            gap: 10px;
+            margin: 10px 0;
+        }
+
+        .image-preview img {
+            width: 100px;
+            height: 100px;
+            object-fit: cover;
+            border-radius: 5px;
+            border: 2px solid #333;
+        }
+
+        /* ==================== CADASTRO CONCLUÍDO STYLES ==================== */
+        .sucesso-container {
+            background-color: #000;
+            border-radius: 20px;
+            padding: 40px 30px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+            margin: 50px auto;
+        }
+
+        .sucesso-icon {
+            font-size: 70px;
+            color: #00c851;
+            margin-bottom: 15px;
+        }
+
+        .sucesso-container h1 {
+            font-size: 1.8rem;
+            margin-bottom: 8px;
+        }
+
+        .sucesso-container p {
+            color: #b3b3b3;
+            margin-bottom: 30px;
+            font-size: 0.95rem;
+        }
+
+        .sucesso-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .sucesso-btn {
+            display: inline-block;
+            text-decoration: none;
+            text-align: center;
+            border-radius: 25px;
+            padding: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: 0.3s;
+            cursor: pointer;
+            border: none;
+        }
+
+        .btn-novo {
+            background-color: #fff;
+            color: #000;
+        }
+
+        .btn-novo:hover {
+            background-color: #e0e0e0;
+        }
+
+        .btn-inicio {
+            background-color: #a80e0e;
+            color: #fff;
+            border: 2px solid #a80e0e;
+        }
+
+        .btn-inicio:hover {
+            background-color: #8c0b0b;
+        }
+
+        /* ==================== VEÍCULOS CADASTRADOS STYLES ==================== */
+        .veiculos-content {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .veiculos-title {
+            background-color: #000;
+            color: #fff;
+            text-decoration: none;
+            font-weight: 600;
+            padding: 12px 20px;
+            border-radius: 25px;
+            text-align: center;
+        }
+
+        .search-box {
+            display: flex;
+            width: 100%;
+            max-width: 400px;
+            background-color: #111;
+            border-radius: 25px;
+            overflow: hidden;
+            border: 1px solid #333;
+        }
+
+        .search-box input {
+            flex: 1;
+            border: none;
+            outline: none;
+            background: transparent;
+            color: #fff;
+            padding: 10px 15px;
+            font-size: 1rem;
+        }
+
+        .search-btn {
+            background: none;
+            border: none;
+            color: #fff;
+            font-size: 1.2rem;
+            padding: 0 15px;
+            cursor: pointer;
+        }
+
+        .vehicle-list {
+            width: 100%;
+            max-width: 500px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .vehicle-item {
+            display: flex;
+            align-items: center;
+            background-color: #111;
+            border: 1px solid #333;
+            border-radius: 10px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .vehicle-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        }
+
+        .vehicle-item img {
+            width: 100px;
+            height: 80px;
+            object-fit: cover;
+        }
+
+        .vehicle-info {
+            padding: 10px;
+            flex: 1;
+        }
+
+        .vehicle-name {
+            color: #a80e0e;
+            font-weight: bold;
+            text-decoration: none;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .vehicle-name:hover {
+            text-decoration: underline;
+        }
+
+        .vehicle-plate {
+            color: #ccc;
+            font-size: 0.9rem;
+        }
+
+        .vehicle-actions {
+            display: flex;
+            gap: 10px;
+            padding: 10px;
+        }
+
+        .edit-btn, .delete-btn {
+            background: none;
+            border: none;
+            color: #fff;
+            cursor: pointer;
+            font-size: 18px;
+        }
+
+        .edit-btn:hover {
+            color: #4CAF50;
+        }
+
+        .delete-btn:hover {
+            color: #ff4444;
+        }
+
+        /* ==================== RESPONSIVIDADE ==================== */
+        @media (max-width: 600px) {
+            .login-container, .cadastro-container {
+                width: 90%;
+                padding: 1.5rem;
+            }
+
+            .form-container {
+                max-width: 90%;
+                margin: 70px auto;
+            }
+
+            .form-container h1 {
+                font-size: 16px;
+            }
+
+            .sidebar {
+                width: 200px;
+            }
+
+            .sidebar ul li a {
+                font-size: 13px;
+            }
+
+            .logotipo img {
+                width: 100px;
+                height: auto;
+            }
+
+            .vehicle-item img {
+                width: 80px;
+                height: 70px;
+            }
+
+            .search-box {
+                width: 100%;
+            }
+        }
+
+        @media (min-width: 600px) {
+            .sucesso-buttons {
+                flex-direction: row;
+                justify-content: center;
+            }
+
+            .sucesso-buttons a {
+                width: 48%;
+            }
+        }
+
+        @media (min-width: 1200px) {
+            .screen .logo {
+                width: min(25vw, 400px);
+            }
+
+            .sidebar {
+                width: 280px;
+            }
+
+            .sidebar ul li a {
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="loading" class="loading hidden">
+        <div class="loading-spinner"></div>
+        <p style="margin-top: 20px;">Carregando...</p>
+    </div>
+
+    <!-- Mensagens de erro/sucesso -->
+    <div id="message-container" style="position: fixed; top: 20px; right: 20px; z-index: 9998; max-width: 300px;"></div>
+
+    <!-- ==================== PÁGINA DE LOGIN ==================== -->
+    <div id="login-page" class="page">
+        <main class="login-container">
+            <form id="login-form">
+                <h1>Login</h1>
+                <div class="logotipo">
+                    <img src="logo vermelha.png" alt="logotipo">
+                </div>
+                
+                <div id="login-error" class="error-message hidden"></div>
+                
+                <div class="input-box">
+                    E-mail <br>
+                    <input type="email" id="login-email" name="email" placeholder="Digite seu e-mail" required>
+                    <i class="bx bxs-user"></i>
+                </div>
+                
+                <div class="input-box">
+                    Senha <br>
+                    <input type="password" name="senha" id="login-senha" placeholder="Digite sua senha" required>
+                    <i class="bx bxs-lock-alt"></i>
+                    <h6>no mínimo 8 caracteres</h6>
+                </div>
+                
+                <button type="submit" class="login-btn">Entrar</button>
+                
+                <div class="remember-forgot">
+                    <a href="#" onclick="showEsqueciSenha()">Esqueci minha senha</a>
+                </div>
+                
+                <div class="register-link">
+                    <p>Ainda não possui conta? <a href="#" onclick="showPage('cadastro-page')">Cadastre-se</a></p>
+                </div>
+            </form>
+        </main>
+    </div>
+
+    <!-- ==================== PÁGINA DE CADASTRO USUÁRIO ==================== -->
+    <div id="cadastro-page" class="page hidden">
+        <main class="cadastro-container">
+            <form id="cadastro-form">
+                <h1>Cadastro</h1>
+                <div class="logotipo">
+                    <img src="logo vermelha.png" alt="logotipo">
+                </div>
+                
+                <div id="cadastro-error" class="error-message hidden"></div>
+                <div id="cadastro-success" class="success-message hidden"></div>
+                
+                <div class="input-box">
+                    Nome Completo <br>
+                    <input type="text" id="cadastro-nome" name="nome" placeholder="Digite seu nome completo" required>
+                </div>
+                
+                <div class="input-box">
+                    Telefone <br>
+                    <input type="tel" id="cadastro-telefone" name="telefone" placeholder="(99) 99999-9999" pattern="\(\d{2}\)\s\d{4,5}-\d{4}" required>
+                </div>
+                
+                <div class="input-box">
+                    E-mail <br>
+                    <input type="email" id="cadastro-email" name="email" placeholder="Digite seu e-mail" required>
+                </div>
+                
+                <div class="input-box">
+                    Senha <br>
+                    <input type="password" name="senha" id="cadastro-senha" placeholder="Digite sua senha" minlength="6" required>
+                    <i class="bx bxs-lock-alt"></i>
+                    <h6>no mínimo 6 caracteres</h6>
+                </div>
+                
+                <div class="input-box">
+                    Confirmar Senha <br>
+                    <input type="password" name="confirmar_senha" id="confirmar_senha" placeholder="Confirme sua senha" minlength="6" required>
+                    <i class="bx bxs-lock-alt"></i>
+                    <h6>no mínimo 6 caracteres</h6>
+                </div>
+                
+                <button type="submit" class="cadastro-btn">Cadastrar</button>
+                
+                <div class="register-link">
+                    <p>Já possui conta? <a href="#" onclick="showPage('login-page')">Faça login</a></p>
+                </div>
+            </form>
+        </main>
+    </div>
+
+    <!-- ==================== TELA INICIAL ==================== -->
+    <div id="tela-inicial-page" class="page hidden">
+        <div class="menu-btn" id="menu-btn">☰</div>
+        <div class="user-info" id="user-info"></div>
+        <div class="sidebar" id="sidebar">
+            <ul>
+                <li><a href="#" onclick="showPage('tela-inicial-page')">Tela Inicial</a></li>
+                <li><a href="#" onclick="showPage('cadastro-veiculo-page')">Cadastrar Novo Veículo</a></li>
+                <li><a href="#" onclick="showPage('veiculos-cadastrados-page')">Acessar Veículos Cadastrados</a></li>
+                <li><a href="#" onclick="showMeusDados()">Meus Dados</a></li>
+                <li class="logout"><a href="#" onclick="logoutUser()">⎋ Sair</a></li>
+            </ul>
+        </div>
+        <div class="overlay" id="overlay"></div>
+        
+        <main class="screen">
+            <img class="logo" src="BMS Veículos.jpg" alt="Logo" />
+        </main>
+    </div>
+
+    <!-- ==================== CADASTRO DE VEÍCULO ==================== -->
+    <div id="cadastro-veiculo-page" class="page hidden">
+        <div class="menu-btn" id="menu-btn-veiculo">☰</div>
+        <div class="user-info" id="user-info-veiculo"></div>
+        <div class="sidebar" id="sidebar-veiculo">
+            <ul>
+                <li><a href="#" onclick="showPage('tela-inicial-page')">Tela Inicial</a></li>
+                <li><a href="#" onclick="showPage('cadastro-veiculo-page')">Cadastrar Novo Veículo</a></li>
+                <li><a href="#" onclick="showPage('veiculos-cadastrados-page')">Veículos Cadastrados</a></li>
+                <li><a href="#" onclick="showMeusDados()">Meus Dados</a></li>
+                <li class="logout"><a href="#" onclick="logoutUser()">⎋ Sair</a></li>
+            </ul>
+        </div>
+        <div class="overlay" id="overlay-veiculo"></div>
+        
+        <main class="form-container">
+            <h1>CADASTRAR NOVO VEÍCULO</h1>
+            <div id="cadastro-veiculo-error" class="error-message hidden"></div>
+            
+            <form id="formCadastro">
+                <input type="hidden" id="veiculo-id">
+                
+                <label>Proprietário do veículo:</label>
+                <input type="text" name="proprietario" id="proprietario" required>
+                
+                <label>Telefone do proprietário:</label>
+                <input type="tel" id="tel-proprietario" name="telefone" placeholder="(99) 99999-9999" pattern="\(\d{2}\)\s\d{4,5}-\d{4}" required>
+                
+                <label>Funcionário que recebeu:</label>
+                <input type="text" name="funcionario" id="funcionario" required>
+                
+                <label>Serviço realizado:</label>
+                <input type="text" name="servico" id="servico" placeholder="Ex.: Troca de óleo" required>
+                
+                <label>Placa do veículo:</label>
+                <input type="text" name="placa" id="placa" placeholder="Ex.: OTM2X22" required>
+                
+                <label>Modelo do veículo:</label>
+                <input type="text" name="modelo" id="modelo" placeholder="Ex.: Fiat Uno" required>
+                
+                <label>Observações:</label>
+                <textarea name="observacoes" id="observacoes" placeholder="Observações adicionais"></textarea>
+                
+                <label>Data e horário em que chegou:</label>
+                <div class="inline">
+                    <input type="date" name="data_chegada" id="data_chegada" required>
+                    <input type="time" name="hora_chegada" id="hora_chegada" required>
+                </div>
+                
+                <label>Data e horário em que saiu:</label>
+                <div class="inline">
+                    <input type="date" name="data_saida" id="data_saida">
+                    <input type="time" name="hora_saida" id="hora_saida">
+                </div>
+                
+                <label>Responsável pela entrada:</label>
+                <input type="text" name="responsavel_entrada" id="responsavel_entrada" required>
+                
+                <label>Responsável pela saída:</label>
+                <input type="text" name="responsavel_saida" id="responsavel_saida">
+                
+                <label>Estado em que chegou (foto):</label>
+                <input type="file" name="foto_chegada" id="foto_chegada" accept="image/*" onchange="previewImage(this, 'preview-chegada')">
+                <div class="image-preview">
+                    <img id="preview-chegada" src="" alt="Preview" class="hidden">
+                </div>
+                
+                <label>Estado em que saiu (foto):</label>
+                <input type="file" name="foto_saida" id="foto_saida" accept="image/*" onchange="previewImage(this, 'preview-saida')">
+                <div class="image-preview">
+                    <img id="preview-saida" src="" alt="Preview" class="hidden">
+                </div>
+                
+                <button type="submit" class="btn-salvar" id="btn-salvar">Salvar Veículo</button>
+            </form>
+        </main>
+    </div>
+
+    <!-- ==================== VEÍCULOS CADASTRADOS ==================== -->
+    <div id="veiculos-cadastrados-page" class="page hidden">
+        <div class="menu-btn" id="menu-btn-veiculos">☰</div>
+        <div class="user-info" id="user-info-veiculos"></div>
+        <div class="sidebar" id="sidebar-veiculos">
+            <ul>
+                <li><a href="#" onclick="showPage('tela-inicial-page')">Tela Inicial</a></li>
+                <li><a href="#" onclick="showPage('cadastro-veiculo-page')">Cadastrar Novo Veículo</a></li>
+                <li><a href="#" onclick="showPage('veiculos-cadastrados-page')">Veículos Cadastrados</a></li>
+                <li><a href="#" onclick="showMeusDados()">Meus Dados</a></li>
+                <li class="logout"><a href="#" onclick="logoutUser()">⎋ Sair</a></li>
+            </ul>
+        </div>
+        <div class="overlay" id="overlay-veiculos"></div>
+        
+        <main class="veiculos-content">
+            <div class="veiculos-title">Acessar veículos cadastrados</div>
+            
+            <div class="search-box">
+                <input id="searchInput" type="text" placeholder="Buscar por proprietário, placa ou modelo..." />
+                <button id="searchBtn" class="search-btn">🔍</button>
+            </div>
+            
+            <div id="vehicleList" class="vehicle-list">
+                <!-- Veículos serão carregados dinamicamente aqui -->
+            </div>
+        </main>
+    </div>
+
+    <!-- ==================== MODAL DE DETALHES ==================== -->
+    <div id="vehicle-modal" class="modal hidden">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal()">&times;</span>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <style>
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+
+        .modal-content {
+            background: #000;
+            padding: 30px;
+            border-radius: 10px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            border: 2px solid #b11919;
+        }
+
+        .close-modal {
+            float: right;
+            font-size: 28px;
+            cursor: pointer;
+            color: #fff;
+        }
+
+        .modal-images {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .modal-images img {
+            width: 150px;
+            height: 150px;
+            object-fit: cover;
+            border-radius: 5px;
+        }
+    </style>
+
+    <script>
+        // ==================== CONFIGURAÇÃO FIREBASE ====================
+        // SUBSTITUA ESTAS CONFIGURAÇÕES PELAS SUAS DO FIREBASE
+        const firebaseConfig = {
+        apiKey: "AIzaSyD3vh8OeB_2wHJtBEev31Q-Tf3gxiAA4Vw",
+        authDomain: "bms-veiculos.firebaseapp.com",
+        projectId: "bms-veiculos",
+        storageBucket: "bms-veiculos.firebasestorage.app",
+        messagingSenderId: "581680901718",
+        appId: "1:581680901718:web:b7a974d596304bba2055f7"
+};
+
+
+        // Inicializa Firebase
+        firebase.initializeApp(firebaseConfig);
+        
+        // Referências Firebase
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+        const storage = firebase.storage();
+        
+        // ==================== VARIÁVEIS GLOBAIS ====================
+        let currentPage = 'login-page';
+        let currentUser = null;
+        let editingVeiculoId = null;
+
+        // ==================== FUNÇÕES DE UTILIDADE ====================
+        function showLoading(show) {
+            document.getElementById('loading').classList.toggle('hidden', !show);
+        }
+
+        function showMessage(message, type = 'error') {
+            const container = document.getElementById('message-container');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = type === 'error' ? 'error-message' : 'success-message';
+            messageDiv.textContent = message;
+            
+            container.appendChild(messageDiv);
+            
+            setTimeout(() => {
+                messageDiv.remove();
+            }, 5000);
+        }
+
+        function showPage(pageId) {
+            // Oculta página atual
+            document.getElementById(currentPage).classList.add('hidden');
+            
+            // Mostra nova página
+            document.getElementById(pageId).classList.remove('hidden');
+            currentPage = pageId;
+            
+            // Atualiza informações do usuário nas páginas
+            updateUserInfo();
+            
+            // Carrega dados se necessário
+            if (pageId === 'veiculos-cadastrados-page') {
+                carregarVeiculos();
+            } else if (pageId === 'cadastro-veiculo-page') {
+                resetVeiculoForm();
+            }
+        }
+
+        function updateUserInfo() {
+            const userElements = document.querySelectorAll('.user-info');
+            userElements.forEach(el => {
+                if (currentUser) {
+                    el.innerHTML = `👤 ${currentUser.email}`;
+                    el.classList.remove('hidden');
+                } else {
+                    el.classList.add('hidden');
+                }
+            });
+        }
+
+        function previewImage(input, previewId) {
+            const preview = document.getElementById(previewId);
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    preview.src = e.target.result;
+                    preview.classList.remove('hidden');
+                }
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function resetVeiculoForm() {
+            document.getElementById('formCadastro').reset();
+            document.getElementById('veiculo-id').value = '';
+            editingVeiculoId = null;
+            document.getElementById('preview-chegada').classList.add('hidden');
+            document.getElementById('preview-saida').classList.add('hidden');
+            document.getElementById('btn-salvar').textContent = 'Salvar Veículo';
+        }
+
+        function showModal(content) {
+            document.getElementById('modal-body').innerHTML = content;
+            document.getElementById('vehicle-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('vehicle-modal').classList.add('hidden');
+        }
+
+        // ==================== AUTENTICAÇÃO ====================
+        // Monitora estado de autenticação
+        auth.onAuthStateChanged((user) => {
+            if (user) {
+                currentUser = user;
+                showPage('tela-inicial-page');
+            } else {
+                currentUser = null;
+                showPage('login-page');
+            }
+        });
+
+        // Login
+        document.getElementById('login-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            showLoading(true);
+            
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-senha').value;
+            
+            try {
+                await auth.signInWithEmailAndPassword(email, password);
+                showMessage('Login realizado com sucesso!', 'success');
+            } catch (error) {
+                console.error('Erro no login:', error);
+                showMessage(getAuthErrorMessage(error.code), 'error');
+            } finally {
+                showLoading(false);
+            }
+        });
+
+        // Cadastro de usuário
+        document.getElementById('cadastro-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            showLoading(true);
+            
+            const nome = document.getElementById('cadastro-nome').value;
+            const telefone = document.getElementById('cadastro-telefone').value;
+            const email = document.getElementById('cadastro-email').value;
+            const password = document.getElementById('cadastro-senha').value;
+            const confirmPassword = document.getElementById('confirmar_senha').value;
+            
+            // Validações
+            if (password !== confirmPassword) {
+                showMessage('As senhas não coincidem!', 'error');
+                showLoading(false);
+                return;
+            }
+            
+            if (password.length < 6) {
+                showMessage('A senha deve ter no mínimo 6 caracteres!', 'error');
+                showLoading(false);
+                return;
+            }
+            
+            try {
+                // Cria usuário no Firebase Auth
+                const userCredential = await auth.createUserWithEmailAndPassword(email, password);
+                const user = userCredential.user;
+                
+                // Salva informações adicionais no Firestore
+                await db.collection('usuarios').doc(user.uid).set({
+                    nome: nome,
+                    telefone: telefone,
+                    email: email,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                
+                showMessage('Cadastro realizado com sucesso!', 'success');
+                setTimeout(() => showPage('tela-inicial-page'), 1500);
+                
+            } catch (error) {
+                console.error('Erro no cadastro:', error);
+                showMessage(getAuthErrorMessage(error.code), 'error');
+            } finally {
+                showLoading(false);
+            }
+        });
+
+        // Logout
+        async function logoutUser() {
+            try {
+                await auth.signOut();
+                showMessage('Logout realizado com sucesso!', 'success');
+            } catch (error) {
+                console.error('Erro no logout:', error);
+                showMessage('Erro ao fazer logout', 'error');
+            }
+        }
+
+        // Recuperação de senha
+        function showEsqueciSenha() {
+            const email = prompt('Digite seu e-mail para recuperar a senha:');
+            if (email) {
+                auth.sendPasswordResetEmail(email)
+                    .then(() => {
+                        showMessage('E-mail de recuperação enviado!', 'success');
+                    })
+                    .catch(error => {
+                        showMessage(getAuthErrorMessage(error.code), 'error');
+                    });
+            }
+        }
+
+        function getAuthErrorMessage(errorCode) {
+            const messages = {
+                'auth/invalid-email': 'E-mail inválido',
+                'auth/user-disabled': 'Usuário desativado',
+                'auth/user-not-found': 'Usuário não encontrado',
+                'auth/wrong-password': 'Senha incorreta',
+                'auth/email-already-in-use': 'E-mail já está em uso',
+                'auth/weak-password': 'Senha muito fraca',
+                'auth/operation-not-allowed': 'Operação não permitida',
+                'auth/too-many-requests': 'Muitas tentativas. Tente novamente mais tarde'
+            };
+            return messages[errorCode] || 'Erro na autenticação';
+        }
+
+        // ==================== CRUD VEÍCULOS ====================
+        // Upload de imagem para Firebase Storage
+        async function uploadImage(file, path) {
+            if (!file) return null;
+            
+            const storageRef = storage.ref();
+            const imageRef = storageRef.child(`${path}/${Date.now()}_${file.name}`);
+            await imageRef.put(file);
+            return await imageRef.getDownloadURL();
+        }
+
+        // Cadastro/Edição de veículo
+        document.getElementById('formCadastro').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            showLoading(true);
+            
+            try {
+                const veiculoId = document.getElementById('veiculo-id').value;
+                const fotoChegadaFile = document.getElementById('foto_chegada').files[0];
+                const fotoSaidaFile = document.getElementById('foto_saida').files[0];
+                
+                // Upload das imagens
+                const fotoChegadaUrl = await uploadImage(fotoChegadaFile, `veiculos/${currentUser.uid}/chegada`);
+                const fotoSaidaUrl = await uploadImage(fotoSaidaFile, `veiculos/${currentUser.uid}/saida`);
+                
+                const veiculoData = {
+                    proprietario: document.getElementById('proprietario').value,
+                    telefone: document.getElementById('tel-proprietario').value,
+                    funcionario: document.getElementById('funcionario').value,
+                    servico: document.getElementById('servico').value,
+                    placa: document.getElementById('placa').value.toUpperCase(),
+                    modelo: document.getElementById('modelo').value,
+                    observacoes: document.getElementById('observacoes').value,
+                    data_chegada: document.getElementById('data_chegada').value,
+                    hora_chegada: document.getElementById('hora_chegada').value,
+                    data_saida: document.getElementById('data_saida').value || null,
+                    hora_saida: document.getElementById('hora_saida').value || null,
+                    responsavel_entrada: document.getElementById('responsavel_entrada').value,
+                    responsavel_saida: document.getElementById('responsavel_saida').value || null,
+                    foto_chegada: fotoChegadaUrl,
+                    foto_saida: fotoSaidaUrl,
+                    userId: currentUser.uid,
+                    createdAt: veiculoId ? null : firebase.firestore.FieldValue.serverTimestamp(),
+                    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                };
+                
+                // Remove campos nulos
+                Object.keys(veiculoData).forEach(key => {
+                    if (veiculoData[key] === null || veiculoData[key] === undefined) {
+                        delete veiculoData[key];
+                    }
+                });
+                
+                if (veiculoId) {
+                    // Atualiza veículo existente
+                    await db.collection('veiculos').doc(veiculoId).update(veiculoData);
+                    showMessage('Veículo atualizado com sucesso!', 'success');
+                } else {
+                    // Cria novo veículo
+                    await db.collection('veiculos').add(veiculoData);
+                    showMessage('Veículo cadastrado com sucesso!', 'success');
+                }
+                
+                resetVeiculoForm();
+                showPage('veiculos-cadastrados-page');
+                
+            } catch (error) {
+                console.error('Erro ao salvar veículo:', error);
+                showMessage('Erro ao salvar veículo: ' + error.message, 'error');
+            } finally {
+                showLoading(false);
+            }
+        });
+
+        // Carregar veículos
+        async function carregarVeiculos(filtro = '') {
+            showLoading(true);
+            
+            try {
+                let query = db.collection('veiculos')
+                    .where('userId', '==', currentUser.uid)
+                    .orderBy('createdAt', 'desc');
+                
+                const snapshot = await query.get();
+                const listaHTML = document.getElementById('vehicleList');
+                listaHTML.innerHTML = '';
+                
+                if (snapshot.empty) {
+                    listaHTML.innerHTML = '<p style="color:#bbb; text-align: center;">Nenhum veículo cadastrado.</p>';
+                    showLoading(false);
+                    return;
+                }
+                
+                const veiculos = [];
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    veiculos.push({
+                        id: doc.id,
+                        ...data
+                    });
+                });
+                
+                // Filtra localmente (para simplificar)
+                const filtrados = veiculos.filter(v => {
+                    const texto = filtro.toLowerCase();
+                    return (
+                        (v.proprietario?.toLowerCase() || '').includes(texto) ||
+                        (v.placa?.toLowerCase() || '').includes(texto) ||
+                        (v.modelo?.toLowerCase() || '').includes(texto) ||
+                        (v.funcionario?.toLowerCase() || '').includes(texto) ||
+                        (v.servico?.toLowerCase() || '').includes(texto)
+                    );
+                });
+                
+                if (filtrados.length === 0) {
+                    listaHTML.innerHTML = '<p style="color:#bbb; text-align: center;">Nenhum veículo encontrado.</p>';
+                    showLoading(false);
+                    return;
+                }
+                
+                filtrados.forEach(v => {
+                    const item = document.createElement('div');
+                    item.className = 'vehicle-item';
+                    
+                    const imagem = v.foto_chegada || 'https://via.placeholder.com/100x80/333/fff?text=Veículo';
+                    const dataFormatada = v.data_chegada ? new Date(v.data_chegada).toLocaleDateString('pt-BR') : 'N/A';
+                    
+                    item.innerHTML = `
+                        <img src="${imagem}" alt="Veículo" onerror="this.src='https://via.placeholder.com/100x80/333/fff?text=Veículo'">
+                        <div class="vehicle-info">
+                            <div class="vehicle-name">${v.proprietario?.toUpperCase() || 'SEM NOME'}</div>
+                            <p class="vehicle-plate">${v.placa || ''} - ${v.modelo || ''}</p>
+                            <p style="color:#aaa; font-size:0.8rem;">
+                                Serviço: ${v.servico || ''}<br>
+                                Data: ${dataFormatada}
+                            </p>
+                        </div>
+                        <div class="vehicle-actions">
+                            <button class="edit-btn" onclick="editarVeiculo('${v.id}')" title="Editar">✏️</button>
+                            <button class="delete-btn" onclick="excluirVeiculo('${v.id}')" title="Excluir">🗑️</button>
+                        </div>
+                    `;
+                    
+                    item.onclick = (e) => {
+                        if (!e.target.closest('.vehicle-actions')) {
+                            mostrarDetalhesVeiculo(v);
+                        }
+                    };
+                    
+                    listaHTML.appendChild(item);
+                });
+                
+            } catch (error) {
+                console.error('Erro ao carregar veículos:', error);
+                showMessage('Erro ao carregar veículos', 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Mostrar detalhes do veículo
+        function mostrarDetalhesVeiculo(veiculo) {
+            const modalContent = `
+                <h2>${veiculo.proprietario || 'Veículo'}</h2>
+                <p><strong>Placa:</strong> ${veiculo.placa || 'N/A'}</p>
+                <p><strong>Modelo:</strong> ${veiculo.modelo || 'N/A'}</p>
+                <p><strong>Telefone:</strong> ${veiculo.telefone || 'N/A'}</p>
+                <p><strong>Funcionário:</strong> ${veiculo.funcionario || 'N/A'}</p>
+                <p><strong>Serviço:</strong> ${veiculo.servico || 'N/A'}</p>
+                <p><strong>Observações:</strong> ${veiculo.observacoes || 'N/A'}</p>
+                <p><strong>Chegada:</strong> ${veiculo.data_chegada} ${veiculo.hora_chegada}</p>
+                <p><strong>Saída:</strong> ${veiculo.data_saida || 'N/A'} ${veiculo.hora_saida || ''}</p>
+                <p><strong>Responsável entrada:</strong> ${veiculo.responsavel_entrada || 'N/A'}</p>
+                <p><strong>Responsável saída:</strong> ${veiculo.responsavel_saida || 'N/A'}</p>
+                
+                <div class="modal-images">
+                    ${veiculo.foto_chegada ? `<img src="${veiculo.foto_chegada}" alt="Chegada">` : ''}
+                    ${veiculo.foto_saida ? `<img src="${veiculo.foto_saida}" alt="Saída">` : ''}
+                </div>
+                
+                <button onclick="editarVeiculo('${veiculo.id}')" class="sucesso-btn btn-novo" style="margin-top: 20px;">
+                    Editar Veículo
+                </button>
+            `;
+            
+            showModal(modalContent);
+        }
+
+        // Editar veículo
+        async function editarVeiculo(veiculoId) {
+            showLoading(true);
+            
+            try {
+                const doc = await db.collection('veiculos').doc(veiculoId).get();
+                
+                if (doc.exists) {
+                    const data = doc.data();
+                    
+                    // Preenche o formulário
+                    document.getElementById('veiculo-id').value = veiculoId;
+                    document.getElementById('proprietario').value = data.proprietario || '';
+                    document.getElementById('tel-proprietario').value = data.telefone || '';
+                    document.getElementById('funcionario').value = data.funcionario || '';
+                    document.getElementById('servico').value = data.servico || '';
+                    document.getElementById('placa').value = data.placa || '';
+                    document.getElementById('modelo').value = data.modelo || '';
+                    document.getElementById('observacoes').value = data.observacoes || '';
+                    document.getElementById('data_chegada').value = data.data_chegada || '';
+                    document.getElementById('hora_chegada').value = data.hora_chegada || '';
+                    document.getElementById('data_saida').value = data.data_saida || '';
+                    document.getElementById('hora_saida').value = data.hora_saida || '';
+                    document.getElementById('responsavel_entrada').value = data.responsavel_entrada || '';
+                    document.getElementById('responsavel_saida').value = data.responsavel_saida || '';
+                    
+                    // Mostra preview das imagens existentes
+                    if (data.foto_chegada) {
+                        document.getElementById('preview-chegada').src = data.foto_chegada;
+                        document.getElementById('preview-chegada').classList.remove('hidden');
+                    }
+                    
+                    if (data.foto_saida) {
+                        document.getElementById('preview-saida').src = data.foto_saida;
+                        document.getElementById('preview-saida').classList.remove('hidden');
+                    }
+                    
+                    document.getElementById('btn-salvar').textContent = 'Atualizar Veículo';
+                    editingVeiculoId = veiculoId;
+                    
+                    showPage('cadastro-veiculo-page');
+                    closeModal();
+                }
+            } catch (error) {
+                console.error('Erro ao carregar veículo:', error);
+                showMessage('Erro ao carregar veículo', 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Excluir veículo
+        async function excluirVeiculo(veiculoId) {
+            if (confirm('Tem certeza que deseja excluir este veículo?')) {
+                showLoading(true);
+                
+                try {
+                    await db.collection('veiculos').doc(veiculoId).delete();
+                    showMessage('Veículo excluído com sucesso!', 'success');
+                    carregarVeiculos();
+                } catch (error) {
+                    console.error('Erro ao excluir veículo:', error);
+                    showMessage('Erro ao excluir veículo', 'error');
+                } finally {
+                    showLoading(false);
+                }
+            }
+        }
+
+        // Busca de veículos
+        document.getElementById('searchBtn')?.addEventListener('click', () => {
+            const texto = document.getElementById('searchInput').value;
+            carregarVeiculos(texto);
+        });
+
+        document.getElementById('searchInput')?.addEventListener('keyup', (e) => {
+            if (e.key === 'Enter') {
+                carregarVeiculos(e.target.value);
+            }
+        });
+
+        // Mostrar meus dados
+        async function showMeusDados() {
+            if (!currentUser) return;
+            
+            showLoading(true);
+            
+            try {
+                const doc = await db.collection('usuarios').doc(currentUser.uid).get();
+                
+                if (doc.exists) {
+                    const data = doc.data();
+                    const modalContent = `
+                        <h2>Meus Dados</h2>
+                        <p><strong>Nome:</strong> ${data.nome || 'N/A'}</p>
+                        <p><strong>E-mail:</strong> ${data.email || 'N/A'}</p>
+                        <p><strong>Telefone:</strong> ${data.telefone || 'N/A'}</p>
+                        <p><strong>Cadastrado em:</strong> ${data.createdAt?.toDate().toLocaleDateString('pt-BR') || 'N/A'}</p>
+                        
+                        <button onclick="editarMeusDados()" class="sucesso-btn btn-novo" style="margin-top: 20px;">
+                            Editar Dados
+                        </button>
+                    `;
+                    
+                    showModal(modalContent);
+                }
+            } catch (error) {
+                console.error('Erro ao carregar dados:', error);
+                showMessage('Erro ao carregar dados', 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        function editarMeusDados() {
+            alert('Funcionalidade de edição de dados em desenvolvimento!');
+        }
+
+        // ==================== INICIALIZAÇÃO ====================
+        function setupMenu(menuBtnId, sidebarId, overlayId) {
+            const menuBtn = document.getElementById(menuBtnId);
+            const sidebar = document.getElementById(sidebarId);
+            const overlay = document.getElementById(overlayId);
+
+            if (menuBtn && sidebar && overlay) {
+                menuBtn.addEventListener('click', () => {
+                    sidebar.classList.toggle('active');
+                    overlay.classList.toggle('active');
+                });
+
+                overlay.addEventListener('click', () => {
+                    sidebar.classList.remove('active');
+                    overlay.classList.remove('active');
+                });
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // Configura menus para todas as páginas
+            setupMenu('menu-btn', 'sidebar', 'overlay');
+            setupMenu('menu-btn-veiculo', 'sidebar-veiculo', 'overlay-veiculo');
+            setupMenu('menu-btn-veiculos', 'sidebar-veiculos', 'overlay-veiculos');
+            
+            // Firebase gerencia automaticamente a página inicial
+            // baseada no estado de autenticação
+        });
+
+        // Fecha menu ao clicar em um link
+        document.addEventListener('click', function(e) {
+            if (e.target.closest('.sidebar a')) {
+                document.querySelectorAll('.sidebar').forEach(sidebar => {
+                    sidebar.classList.remove('active');
+                });
+                document.querySelectorAll('.overlay').forEach(overlay => {
+                    overlay.classList.remove('active');
+                });
+            }
+        });
+    </script>
+</body>
+</html>
